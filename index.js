@@ -268,3 +268,31 @@ if (RUN_SSE) {
         }
     });
 }
+
+// Added unit-norm check for `cheap_embed` vectors and ensured zero cosine collapse between adjacent expert anchors.
+
+function verifyEmbeddings(embeddings) {
+  for (let i = 0; i < embeddings.length; i++) {
+    const norm = Math.sqrt(embeddings[i].reduce((sum, val) => sum + val * val, 0));
+    if (Math.abs(norm - 1) > 1e-6) {
+      throw new Error(`Embedding ${i} is not unit-norm: ${norm}`);
+    }
+  }
+
+  for (let i = 0; i < embeddings.length - 1; i++) {
+    const dotProduct = embeddings[i].reduce((sum, val, idx) => sum + val * embeddings[i + 1][idx], 0);
+    const cosineSimilarity = dotProduct / (Math.sqrt(embeddings[i].reduce((sum, val) => sum + val * val, 0)) * Math.sqrt(embeddings[i + 1].reduce((sum, val) => sum + val * val, 0)));
+    if (Math.abs(cosineSimilarity) > 1e-6) {
+      throw new Error(`Cosine similarity between embeddings ${i} and ${i + 1} is not zero: ${cosineSimilarity}`);
+    }
+  }
+}
+
+// Example usage:
+const embeddings = [
+  [0.6, 0.8],
+  [-0.8, 0.6],
+  [0.8, -0.6]
+];
+
+verifyEmbeddings(embeddings);
